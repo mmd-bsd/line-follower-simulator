@@ -13,3 +13,7 @@ env/
 .idea/
 .DS_Store
 Thumbs.db
+# PlatformIO / firmware host builds
+firmware/.pio/
+firmware/host_test/test_logic
+firmware/host_test/test_logic.exe

@@ -126,6 +126,22 @@ python tests/test_sim.py
 
 All robot, track and controller defaults live in `linefollower/config.py`.
 
+## ESP32 firmware
+
+`firmware/` contains a PlatformIO / Arduino-ESP32 port for real hardware:
+
+- two analog IR sensors read with the ESP32 ADC (ADC1, GPIO34/35 by default),
+- guided IR calibration (background, then each sensor over the line) with
+  median/MAD statistics, automatic polarity, contrast/noise validation,
+  adaptive hysteresis and flash persistence,
+- the simulator's PID, search and LINE LOST logic (outer PID + wheel PI with
+  optional encoders, or open-loop PWM throttle without encoders),
+- TB6612FNG motor control, serial console + CSV telemetry, BOOT button and LED.
+
+See `firmware/README.md` for wiring, calibration steps, commands and tuning.
+The firmware logic has host-side tests; it has not been run on a physical robot
+in this repository.
+
 ## Project layout
 
 ```
@@ -141,5 +157,6 @@ linefollower/
   selftest.py              headless checks
   app.py                   Pygame rendering, widgets, charts, main loop
   paint_app.py             Path Painter UI (10 cm sheet, pen/line/eraser)
+firmware/                  ESP32 PlatformIO firmware (see firmware/README.md)
 tests/test_sim.py          runs the headless checks
 ```
