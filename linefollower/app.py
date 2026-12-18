@@ -132,9 +132,9 @@ class App:
             Slider("base_speed", "Base speed", 0.15, 0.75, "{:.2f}", " m/s"),
         ]
         for i, sl in enumerate(self.sliders):
-            sl.row = pygame.Rect(PANEL_X + 20, 536 + i * 37, PANEL_W - 40, 34)
-        self.btn_primary = pygame.Rect(PANEL_X + 20, 700, 226, 42)
-        self.btn_secondary = pygame.Rect(self.btn_primary.right + 10, 700, 132, 42)
+            sl.row = pygame.Rect(PANEL_X + 20, 564 + i * 36, PANEL_W - 40, 34)
+        self.btn_primary = pygame.Rect(PANEL_X + 20, 716, 226, 40)
+        self.btn_secondary = pygame.Rect(self.btn_primary.right + 10, 716, 132, 40)
 
         self._overlay = pygame.Surface((CANVAS_W, HEIGHT), pygame.SRCALPHA)
         self._active_slider: Slider | None = None
@@ -603,35 +603,20 @@ class App:
                   "2 sensors  ·  2 rear drive motors  ·  live dynamics", MUTED, x0, 44)
 
         # ---- speed & acceleration cards -----------------------------------
-        cy, ch = 66, 94
+        cy, ch = 66, 96
         card_w = (w - 10) // 2
         speed_card = pygame.Rect(x0, cy, card_w, ch)
         accel_card = pygame.Rect(speed_card.right + 10, cy, card_w, ch)
 
-        self._card(screen, speed_card)
-        self.text(screen, self.fonts["label"], "SPEED", MUTED, speed_card.x + 14, cy + 11)
-        self.text(screen, self.fonts["big"], f"{robot.speed:.2f}", SPEED_COL,
-                  speed_card.x + 13, cy + 27)
-        self.text(screen, self.fonts["small"], "m/s", MUTED, speed_card.x + 104, cy + 47)
-        self.text(screen, self.fonts["mono_s"], f"{robot.speed * 3.6:.2f} km/h", MUTED,
-                  speed_card.right - 13, cy + 50, "midright")
-        bar = pygame.Rect(speed_card.x + 14, cy + ch - 15, card_w - 28, 5)
-        self._bar(screen, bar, _clamp(robot.speed / 1.0, 0, 1), SPEED_COL)
-
-        self._card(screen, accel_card)
-        self.text(screen, self.fonts["label"], "ACCELERATION", MUTED,
-                  accel_card.x + 14, cy + 11)
-        self.text(screen, self.fonts["big"], f"{robot.accel:.2f}", ACCEL_COL,
-                  accel_card.x + 13, cy + 27)
-        self.text(screen, self.fonts["small"], "m/s²", MUTED,
-                  accel_card.x + 104, cy + 47)
-        self.text(screen, self.fonts["mono_s"], f"peak {sim.peak_accel:.2f}", MUTED,
-                  accel_card.right - 13, cy + 50, "midright")
-        bar = pygame.Rect(accel_card.x + 14, cy + ch - 15, card_w - 28, 5)
-        self._bar(screen, bar, _clamp(robot.accel / 2.5, 0, 1), ACCEL_COL)
+        self._metric_card(screen, speed_card, "SPEED", f"{robot.speed:.2f}", "m/s",
+                          f"{robot.speed * 3.6:.2f} km/h", SPEED_COL,
+                          robot.speed / 1.0)
+        self._metric_card(screen, accel_card, "ACCELERATION", f"{robot.accel:.2f}",
+                          "m/s²", f"peak {sim.peak_accel:.2f}", ACCEL_COL,
+                          robot.accel / 2.5)
 
         # ---- wheel / motor mini stats -------------------------------------
-        stats_rect = pygame.Rect(x0, 168, w, 48)
+        stats_rect = pygame.Rect(x0, 172, w, 50)
         self._card(screen, stats_rect, color=CARD_HI, border=None, radius=11)
         r = robot.cfg.wheel_radius
         def _fmt_torque(tau: float) -> str:
@@ -650,17 +635,17 @@ class App:
         col_w = w / 4
         for i, (label, value) in enumerate(stats):
             cx = x0 + i * col_w + 13
-            self.text(screen, self.fonts["mini"], value, TEXT, cx, 176)
-            self.text(screen, self.fonts["tiny"], label, MUTED, cx, 196)
+            self.text(screen, self.fonts["mini"], value, TEXT, cx, 179)
+            self.text(screen, self.fonts["tiny"], label, MUTED, cx, 199)
             if i:
                 lx = int(x0 + i * col_w)
-                pygame.draw.line(screen, CARD_LINE, (lx, 176), (lx, 206), 1)
+                pygame.draw.line(screen, CARD_LINE, (lx, 181), (lx, 213), 1)
 
         # ---- sensor LEDs ---------------------------------------------------
-        s_rect = pygame.Rect(x0, 224, w, 48)
+        s_rect = pygame.Rect(x0, 232, w, 46)
         self._card(screen, s_rect)
         self._led_chip(screen, s_rect.x + 16, s_rect.centery, ctrl.sensor_left, "LEFT")
-        self._led_chip(screen, s_rect.x + 134, s_rect.centery, ctrl.sensor_right, "RIGHT")
+        self._led_chip(screen, s_rect.x + 122, s_rect.centery, ctrl.sensor_right, "RIGHT")
         if ctrl.line_lost:
             status, col = "LINE LOST", RED
         elif ctrl.sensor_left and ctrl.sensor_right:
@@ -677,13 +662,13 @@ class App:
                   s_rect.centery, "midright")
 
         # ---- strip charts ---------------------------------------------------
-        self._draw_chart(screen, pygame.Rect(x0, 282, w, 108), "SPEED", "m/s", 1,
+        self._draw_chart(screen, pygame.Rect(x0, 288, w, 118), "SPEED", "m/s", 1,
                          SPEED_COL, (0.5, 0.75, 1.0, 1.5, 2.0, 2.5, 3.0, 4.0))
-        self._draw_chart(screen, pygame.Rect(x0, 400, w, 108), "ACCELERATION", "m/s²",
+        self._draw_chart(screen, pygame.Rect(x0, 416, w, 118), "ACCELERATION", "m/s²",
                          2, ACCEL_COL, (1.5, 2.0, 2.5, 3.0, 4.0, 5.0))
 
         # ---- sliders --------------------------------------------------------
-        self.text(screen, self.fonts["label"], "PID TUNING  ·  LIVE", MUTED, x0, 518)
+        self.text(screen, self.fonts["label"], "PID TUNING  ·  LIVE", MUTED, x0, 548)
         for sl in self.sliders:
             self._draw_slider(screen, sl)
 
@@ -705,9 +690,23 @@ class App:
         # Footer.
         self.text(screen, self.fonts["tiny"],
                   "240 Hz physics  ·  motor torque, slip & inertia",
-                  DIM, x0, HEIGHT - 18, "bottomleft")
+                  DIM, x0, HEIGHT - 14, "bottomleft")
         self.text(screen, self.fonts["tiny"], "R restart  ·  SPACE pause", DIM,
-                  x0 + w, HEIGHT - 18, "bottomright")
+                  x0 + w, HEIGHT - 14, "bottomright")
+
+    def _metric_card(self, screen, rect, label, value, unit, secondary, color, frac):
+        """Big number with its unit set on the same baseline, never overlapping."""
+        self._card(screen, rect)
+        self.text(screen, self.fonts["label"], label, MUTED,
+                  rect.x + 14, rect.y + 19, "midleft")
+        self.text(screen, self.fonts["mono_s"], secondary, MUTED,
+                  rect.right - 14, rect.y + 19, "midright")
+        num = self.text(screen, self.fonts["big"], value, color,
+                        rect.x + 13, rect.y + 31)
+        self.text(screen, self.fonts["small"], unit, MUTED,
+                  num.right + 5, num.bottom - 7, "bottomleft")
+        bar = pygame.Rect(rect.x + 14, rect.bottom - 14, rect.w - 28, 5)
+        self._bar(screen, bar, _clamp(frac, 0, 1), color)
 
     def _bar(self, screen, rect, frac, color):
         pygame.draw.rect(screen, (38, 49, 67), rect, border_radius=3)
@@ -737,13 +736,15 @@ class App:
         current = sim.robot.speed if series == 1 else sim.robot.accel
         scale = _nice_scale(max(values + [current, candidates[0]]), candidates)
 
-        self.text(screen, self.fonts["label"], title, MUTED, rect.x + 13, rect.y + 10)
+        self.text(screen, self.fonts["label"], title, MUTED,
+                  rect.x + 13, rect.y + 17, "midleft")
         self.text(screen, self.fonts["tiny"], f"last {window:.0f} s", DIM,
-                  rect.x + 13 + self.fonts["label"].size(title)[0] + 8, rect.y + 10)
-        self.text(screen, self.fonts["mono_s"], f"{scale:.1f} {unit}", MUTED,
-                  rect.right - 13, rect.y + 11, "topright")
+                  rect.x + 13 + self.fonts["label"].size(title)[0] + 8,
+                  rect.y + 18, "midleft")
+        self.text(screen, self.fonts["mono_s"], f"max {scale:.1f} {unit}", MUTED,
+                  rect.right - 13, rect.y + 17, "midright")
 
-        plot = pygame.Rect(rect.x + 13, rect.y + 30, rect.w - 26, rect.h - 46)
+        plot = pygame.Rect(rect.x + 13, rect.y + 32, rect.w - 26, rect.h - 54)
         # Grid + axis labels.
         for i in range(5):
             gy = plot.bottom - int(plot.h * i / 4)
@@ -752,10 +753,11 @@ class App:
         for i in range(5):
             gx = plot.left + int(plot.w * i / 4)
             pygame.draw.line(screen, (31, 41, 57), (gx, plot.top), (gx, plot.bottom), 1)
-        self.text(screen, self.fonts["tiny"], "now", DIM, plot.right, rect.bottom - 9,
+        # Time labels sit in their own strip below the plot frame.
+        self.text(screen, self.fonts["tiny"], "now", DIM, plot.right, rect.bottom - 8,
                   "bottomright")
         self.text(screen, self.fonts["tiny"], f"-{window:.0f} s", DIM, plot.left,
-                  rect.bottom - 9, "bottomleft")
+                  rect.bottom - 8, "bottomleft")
 
         pts = []
         for t, spd, acc in history:
