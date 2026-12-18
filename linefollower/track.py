@@ -85,8 +85,28 @@ class Track:
         self.total_length = (self.n - 1) * self.cfg.sample_step
 
         self.start_x, self.start_y = points[0]
-        self.heading0 = math.atan2(points[4][1] - points[0][1],
-                                   points[4][0] - points[0][0])
+        # Aim the start heading at the line point one sensor lookahead (11 cm)
+        # ahead, so the front sensor bar starts centred on the line even on
+        # drawn / curved tracks.
+        lookahead = 0.11
+        target = None
+        for i in range(1, self.n):
+            dx = points[i][0] - self.start_x
+            dy = points[i][1] - self.start_y
+            d = math.hypot(dx, dy)
+            if d >= lookahead:
+                pdx = points[i - 1][0] - self.start_x
+                pdy = points[i - 1][1] - self.start_y
+                pd = math.hypot(pdx, pdy)
+                f = (lookahead - pd) / (d - pd) if d > pd else 0.0
+                f = max(0.0, min(1.0, f))
+                target = (pdx + (dx - pdx) * f, pdy + (dy - pdy) * f)
+                break
+        if target is None:
+            idx = min(4, self.n - 1)
+            target = (points[idx][0] - self.start_x,
+                      points[idx][1] - self.start_y)
+        self.heading0 = math.atan2(target[1], target[0])
 
         # Finish tangent measured over the final 3 cm to smooth pixel noise.
         back = min(8, self.n - 1)

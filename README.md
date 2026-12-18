@@ -5,11 +5,15 @@ two drive motors at the rear. The robot follows a sample open track with a PID
 controller, while you watch its speed, acceleration, wheel speeds, motor
 torques and sensor LEDs in real time.
 
+It also has a paint-style **Path Painter** where you draw any tape path on a
+sheet with a 10 cm grid and the robot follows your drawing.
+
 ## Run
 
 ```bash
 pip install -r requirements.txt
-python main.py
+python main.py            # sample track simulator
+python main.py --draw     # paint-style path editor
 ```
 
 Requires Python 3.10+. The dependency is `pygame-ce` (imported as `pygame`).
@@ -29,7 +33,38 @@ python tests/test_sim.py
 | Start / restart a run | **START RUN / RESTART / RUN AGAIN** button, or `R` |
 | Pause / resume | **PAUSE / RESUME** button, or `Space` |
 | Tune the controller live | Drag the `Kp`, `Ki`, `Kd` and **Base speed** sliders while it runs |
+| Switch to the path painter | `D` (from the sample simulator), or launch with `--draw` |
+| Switch back to the sample track | `T` (from the path painter) |
 | Quit | `Esc` or close the window |
+
+### Path Painter controls
+
+| Action | How |
+|---|---|
+| Draw freehand | **PEN** tool, drag on the sheet |
+| Draw a straight line | **LINE** tool, drag from start to end |
+| Erase part of the path | **ERASER** tool, drag over the tape (keeps the longest remaining piece) |
+| Undo / clear | **UNDO** button or `Ctrl+Z`; **CLEAR** button |
+| Run the robot on your path | **START RUN / RESTART / RUN AGAIN** button, or `R` |
+| Abort a run and edit | **EDIT** button |
+
+## Path Painter
+
+- The canvas is a **1.6 m × 1.4 m sheet with a 10 cm grid** (16 × 14 cells,
+  labelled in cm; every 50 cm line is darker).
+- Draw a path with **PEN**, **LINE** or **ERASER**. The drawn tape is the
+  robot's line; the green dot marks the start, the amber dot the end, and once
+  the path is valid a START bar and checkered FINISH appear.
+- On release, the stroke is resampled, smoothed (3 cm Gaussian, endpoints
+  fixed, so the finish stays where you drew it) and used as the robot's track.
+  Smoothing rounds sharp corners to something the robot can follow; very tight
+  turns (radius below about 15 cm) may need a lower **Base speed**.
+- The path must be at least 25 cm long. Closed loops work too: the robot starts
+  and finishes at the same point.
+- **RUN** launches the same physics, PID controller and telemetry as the sample
+  track. While a run is active the sheet is locked; press **EDIT** (or draw a
+  new stroke after the run ends) to change the path. The robot's start heading
+  is aimed at the line 11 cm ahead so both sensors begin on the tape.
 
 ## What is on screen
 
@@ -94,7 +129,7 @@ All robot, track and controller defaults live in `linefollower/config.py`.
 ## Project layout
 
 ```
-main.py                    entry point (--selftest supported)
+main.py                    entry point (--draw / --selftest supported)
 requirements.txt           pygame-ce
 linefollower/
   config.py                robot, track and controller constants
@@ -102,7 +137,9 @@ linefollower/
   physics.py               robot state and differential-drive dynamics
   controller.py            sensor decoding, PID, wheel-speed loops
   simulation.py            state machine (READY/RUNNING/FINISHED/LINE LOST)
+  paint.py                 headless drawn-path helpers (smoothing, eraser, track builder)
   selftest.py              headless checks
   app.py                   Pygame rendering, widgets, charts, main loop
+  paint_app.py             Path Painter UI (10 cm sheet, pen/line/eraser)
 tests/test_sim.py          runs the headless checks
 ```

@@ -138,6 +138,7 @@ class App:
 
         self._overlay = pygame.Surface((CANVAS_W, HEIGHT), pygame.SRCALPHA)
         self._active_slider: Slider | None = None
+        self.next_mode: str | None = None
 
     # ------------------------------------------------------------ coordinates
     def w2s(self, wx: float, wy: float) -> tuple[int, int]:
@@ -178,6 +179,9 @@ class App:
         if event.type == pygame.KEYDOWN:
             if event.key == pygame.K_ESCAPE:
                 return False
+            if event.key == pygame.K_d:
+                self.next_mode = "paint"
+                return False
             if event.key == pygame.K_r:
                 self.start_run()
             elif event.key == pygame.K_SPACE:
@@ -215,7 +219,7 @@ class App:
         setattr(self.sim.controller_cfg, sl.attr, value)
 
     # -------------------------------------------------------------------- loop
-    def run(self) -> None:
+    def run(self) -> str | None:
         running = True
         while running:
             frame_dt = min(self.clock.tick(60) / 1000.0, 0.1)
@@ -238,6 +242,7 @@ class App:
             self.draw()
             pygame.display.flip()
         pygame.quit()
+        return self.next_mode
 
     # =========================================================== drawing: frame
     def draw(self, surface: pygame.Surface | None = None) -> None:
@@ -292,12 +297,17 @@ class App:
         k = 4  # samples either side for a smooth, noise-free tangent
         left: list[tuple[float, float]] = []
         right: list[tuple[float, float]] = []
+        last_n = (0.0, 1.0)
         for i, (x, y) in enumerate(pts):
             x0, y0 = pts[max(0, i - k)]
             x1, y1 = pts[min(n - 1, i + k)]
             dx, dy = x1 - x0, y1 - y0
             length = math.hypot(dx, dy)
-            nx, ny = -dy / length, dx / length
+            if length < 1e-9:
+                nx, ny = last_n
+            else:
+                nx, ny = -dy / length, dx / length
+                last_n = (nx, ny)
             left.append((x + nx * half, y + ny * half))
             right.append((x - nx * half, y - ny * half))
         return left + right[::-1]
@@ -535,7 +545,7 @@ class App:
 
         # Key hints, bottom-left.
         self.text(screen, self.fonts["hint"],
-                  "R  start / restart      SPACE  pause      drag sliders to tune live",
+                  "R  start / restart      SPACE  pause      drag sliders to tune live      D  draw path",
                   (96, 104, 116), 18, HEIGHT - 18, "bottomleft")
 
         # Result cards under the top badges.
@@ -811,10 +821,15 @@ class App:
         mouse = pygame.mouse.get_pos()
         hover = enabled and rect.collidepoint(mouse)
         if primary:
-            col = (86, 210, 255) if hover else ACCENT
-            self._card(screen, rect, color=col, border=None, radius=11)
-            self.text(screen, self.fonts["btn"], label, (8, 16, 26), rect.centerx,
-                      rect.centery, "center")
+            if not enabled:
+                self._card(screen, rect, color=(42, 58, 76), border=None, radius=11)
+                self.text(screen, self.fonts["btn"], label, DIM, rect.centerx,
+                          rect.centery, "center")
+            else:
+                col = (86, 210, 255) if hover else ACCENT
+                self._card(screen, rect, color=col, border=None, radius=11)
+                self.text(screen, self.fonts["btn"], label, (8, 16, 26), rect.centerx,
+                          rect.centery, "center")
         else:
             if not enabled:
                 bg, border, fg = (19, 26, 38), (34, 45, 62), DIM

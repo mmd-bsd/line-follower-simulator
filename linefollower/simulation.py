@@ -47,6 +47,11 @@ class Simulation:
         self.reset()
         self.state = RUNNING
 
+    def set_track(self, track: Track) -> None:
+        """Swap in a new track (e.g. a user-drawn path) and reset to READY."""
+        self.track = track
+        self.reset()
+
     def _sensor_bar_center(self) -> tuple[float, float]:
         left, right = self.robot.sensor_positions()
         return (left[0] + right[0]) * 0.5, (left[1] + right[1]) * 0.5
